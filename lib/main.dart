@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -33,19 +32,6 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   // Use a FutureBuilder to check the initialization state of Firebase
   final Future<FirebaseApp> _initialization = Firebase.initializeApp();
-  String _status = 'Firebase is connected. Press the button to write to Firestore.';
-
-  void _addDataToFirestore() {
-    FirebaseFirestore.instance.collection('test').add({'timestamp': FieldValue.serverTimestamp()}).then((value) {
-      setState(() {
-        _status = 'Data written to Firestore successfully!';
-      });
-    }).catchError((error) {
-      setState(() {
-        _status = 'Error writing to Firestore: $error';
-      });
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,18 +51,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
           // Once complete, show your application
           if (snapshot.connectionState == ConnectionState.done) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Text(_status),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: _addDataToFirestore,
-                    child: const Text('Write to Firestore'),
-                  ),
-                ],
-              ),
+            return const Center(
+              child: Text('Firebase connected successfully!'),
             );
           }
 
