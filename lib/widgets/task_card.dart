@@ -1,74 +1,138 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../models/task_model.dart';
+import '../theme/app_colors.dart';
+import '../enums/task_status.dart';
 
 class TaskCard extends StatelessWidget {
-  final Task task;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final ValueChanged<bool?> onCompleted;
+  final TaskModel task;
+  final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
-  const TaskCard({
-    super.key,
-    required this.task,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onCompleted,
-  });
+  const TaskCard({super.key, required this.task, this.onTap, this.onDelete});
+
+  Color _statusColor(TaskStatus status) {
+    switch (status) {
+      case TaskStatus.pending:
+        return AppColors.pending;
+      case TaskStatus.ongoing:
+        return AppColors.ongoing;
+      case TaskStatus.completed:
+        return AppColors.completed;
+    }
+  }
+
+  IconData _statusIcon(TaskStatus status) {
+    switch (status) {
+      case TaskStatus.pending:
+        return Icons.schedule;
+      case TaskStatus.ongoing:
+        return Icons.autorenew;
+      case TaskStatus.completed:
+        return Icons.check_circle;
+    }
+  }
+
+  void _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete Task'),
+        content: const Text('Are you sure you want to delete this task?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && onDelete != null) {
+      onDelete!();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 3.0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        leading: Checkbox(
-          value: task.isCompleted,
-          onChanged: onCompleted,
-        ),
-        title: Text(
-          task.title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-            color: task.isCompleted ? Colors.grey : Colors.black87,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final statusColor = _statusColor(task.status);
+    final statusIcon = _statusIcon(task.status);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Material(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 3,
+        shadowColor: Colors.black26,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Row(
             children: [
-              Text(task.description, style: TextStyle(color: task.isCompleted ? Colors.grey : Colors.black54)),
-              const SizedBox(height: 5),
-              if (task.dueDate != null)
-                Row(
-                  children: [
-                    const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Due: ${DateFormat.yMMMd().format(task.dueDate!)}',
-                      style: const TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                  ],
+              // ===== Circular Status Icon =====
+              Container(
+                width: 60,
+                height: 60,
+                margin: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.2),
+                  shape: BoxShape.circle,
                 ),
+                child: Icon(statusIcon, color: statusColor, size: 32),
+              ),
+
+              // ===== Text Content + Delete =====
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                    horizontal: 8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top row: title + delete icon
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              task.title,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              size: 22,
+                              color: Colors.redAccent,
+                            ),
+                            onPressed: () => _confirmDelete(context),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      // Description
+                      if (task.description != null &&
+                          task.description!.isNotEmpty)
+                        Text(
+                          task.description!,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: Colors.grey[600]),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.edit, color: Colors.blueAccent),
-              onPressed: onEdit,
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: Colors.redAccent),
-              onPressed: onDelete,
-            ),
-          ],
         ),
       ),
     );

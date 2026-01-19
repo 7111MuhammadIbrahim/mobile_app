@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+
+import 'theme/app_theme.dart';
 import 'screens/main_screen.dart';
 
 void main() async {
@@ -14,12 +16,16 @@ class TaskManagerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Task Manager',
-      theme: ThemeData(
-        primarySwatch: Colors.teal,
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
-      home: const TaskListScreen(),
+      title: 'Task Flow',
+      debugShowCheckedModeBanner: false,
+
+      // ===== THEMING =====
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system,
+
+      // ===== REAL HOME =====
+      home: const MainScreen(),
     );
   }
 }

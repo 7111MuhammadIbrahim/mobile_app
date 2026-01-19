@@ -1,117 +1,124 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../models/task_model.dart';
-import '../services/firestore_service.dart';
+import '../enums/task_status.dart';
+import '../theme/app_colors.dart';
 
 class NewTaskScreen extends StatefulWidget {
-  final Task? task;
+  final TaskModel? existingTask; // Null for new task, filled for edit
+  final void Function(TaskModel task) onSave; // Callback to save task
 
-  const NewTaskScreen({super.key, this.task});
+  const NewTaskScreen({super.key, this.existingTask, required this.onSave});
 
   @override
   State<NewTaskScreen> createState() => _NewTaskScreenState();
 }
 
 class _NewTaskScreenState extends State<NewTaskScreen> {
-  final FirestoreService _firestoreService = FirestoreService();
   final _formKey = GlobalKey<FormState>();
   late String _title;
-  late String _description;
-  late DateTime? _dueDate;
+  String? _description;
+  late TaskStatus _status;
 
   @override
   void initState() {
     super.initState();
-    _title = widget.task?.title ?? '';
-    _description = widget.task?.description ?? '';
-    _dueDate = widget.task?.dueDate;
+    _title = widget.existingTask?.title ?? '';
+    _description = widget.existingTask?.description;
+    _status = widget.existingTask?.status ?? TaskStatus.pending;
   }
 
-  void _submit() {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-      final task = Task(
-        id: widget.task?.id ?? '',
-        title: _title,
-        description: _description,
-        dueDate: _dueDate,
-        isCompleted: widget.task?.isCompleted ?? false,
-      );
-      if (widget.task == null) {
-        _firestoreService.addTask(task);
-      } else {
-        _firestoreService.updateTask(task);
-      }
-      Navigator.of(context).pop();
-    }
+  void _handleSave() {
+    if (!_formKey.currentState!.validate()) return;
+
+    _formKey.currentState!.save();
+
+    final now = DateTime.now();
+    final task = TaskModel(
+      id: widget.existingTask?.id,
+      title: _title,
+      description: _description,
+      status: _status,
+      createdAt: widget.existingTask?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    widget.onSave(task);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    // final theme = Theme.of(context);
+    final isEditing = widget.existingTask != null;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.task == null ? 'New Task' : 'Edit Task'),
+        title: Text(isEditing ? 'Edit Task' : 'New Task'),
+        actions: [
+          IconButton(icon: const Icon(Icons.check), onPressed: _handleSave),
+        ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
+              // ===== Title =====
               TextFormField(
                 initialValue: _title,
                 decoration: const InputDecoration(
                   labelText: 'Title',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.title),
                 ),
-                validator: (value) => value!.isEmpty ? 'Please enter a title' : null,
-                onSaved: (value) => _title = value!,
+                textInputAction: TextInputAction.next,
+                onSaved: (value) => _title = value!.trim(),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter title'
+                    : null,
               ),
               const SizedBox(height: 16),
+
+              // ===== Description =====
               TextFormField(
                 initialValue: _description,
                 decoration: const InputDecoration(
-                  labelText: 'Description',
+                  labelText: 'Description (optional)',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.description),
                 ),
-                onSaved: (value) => _description = value!,
+                maxLines: 3,
+                onSaved: (value) => _description = value?.trim(),
               ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: () async {
-                  final DateTime? picked = await showDatePicker(
-                    context: context,
-                    initialDate: _dueDate ?? DateTime.now(),
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2101),
-                  );
-                  if (picked != null && picked != _dueDate) {
-                    setState(() {
-                      _dueDate = picked;
-                    });
-                  }
+              const SizedBox(height: 16),
+
+              // ===== Status =====
+              DropdownButtonFormField<TaskStatus>(
+                value: _status,
+                items: TaskStatus.values
+                    .map(
+                      (status) => DropdownMenuItem(
+                        value: status,
+                        child: Text(status.label),
+                      ),
+                    )
+                    .toList(),
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) {
+                  if (value != null) setState(() => _status = value);
                 },
-                icon: const Icon(Icons.calendar_today),
-                label: Text(_dueDate == null ? 'Select Due Date' : DateFormat.yMMMd().format(_dueDate!)),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50), // Full width
-                ),
-              ),
-              const Spacer(),
-              ElevatedButton(
-                onPressed: _submit,
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                child: Text(widget.task == null ? 'Add Task' : 'Save Changes'),
               ),
             ],
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _handleSave,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.check),
       ),
     );
   }

@@ -1,39 +1,75 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import '../enums/task_status.dart';
 
-class Task {
-  final String id;
-  final String title;
-  final String description;
-  final DateTime? dueDate;
-  final bool isCompleted;
+@immutable
+class TaskModel {
+  final int? id; // Local DB ID (nullable for new tasks)
+  final String title; // Task title
+  final String? description; // Optional description
+  final TaskStatus status; // Pending / Ongoing / Completed
+  final DateTime createdAt; // Creation timestamp
+  final DateTime updatedAt; // Last update timestamp
 
-  Task({
-    required this.id,
+  const TaskModel({
+    this.id,
     required this.title,
-    required this.description,
-    this.dueDate,
-    required this.isCompleted,
+    this.description,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
   });
 
-  // Factory constructor to create a Task from a Firestore document
-  factory Task.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-    return Task(
-      id: doc.id,
-      title: data['title'] ?? '',
-      description: data['description'] ?? '',
-      dueDate: data['dueDate'] != null ? (data['dueDate'] as Timestamp).toDate() : null,
-      isCompleted: data['isCompleted'] ?? false,
+  /// CopyWith for easy modifications
+  TaskModel copyWith({
+    int? id,
+    String? title,
+    String? description,
+    TaskStatus? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return TaskModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
-  // Method to convert a Task object to a map for Firestore
+  /// Convert to map for SQLite
   Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'status': status.indexValue,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
+
+  /// Convert to map for Firestore
+  Map<String, dynamic> toMapFirestore() {
     return {
       'title': title,
       'description': description,
-      'dueDate': dueDate != null ? Timestamp.fromDate(dueDate!) : null,
-      'isCompleted': isCompleted,
+      'status': status.indexValue,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
     };
+  }
+
+  /// Create model from SQLite / Firestore map
+  factory TaskModel.fromMap(Map<String, dynamic> map) {
+    return TaskModel(
+      id: map['id'] as int?,
+      title: map['title'] as String,
+      description: map['description'] as String?,
+      status: TaskStatusExtension.fromInt(map['status'] as int),
+      createdAt: DateTime.parse(map['created_at'] as String),
+      updatedAt: DateTime.parse(map['updated_at'] as String),
+    );
   }
 }
