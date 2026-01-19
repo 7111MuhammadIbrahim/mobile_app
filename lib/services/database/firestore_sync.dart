@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'task_entity.dart';
 import 'db_helper.dart';
+import '../authentication/auth_manager.dart';
 
 class FirestoreSync {
   FirestoreSync._privateConstructor();
@@ -12,14 +13,18 @@ class FirestoreSync {
   /// Sync single task to Firestore
   Future<void> syncTask(TaskEntity task) async {
     try {
+      // Get current user ID from AuthManager
+      final userId = AuthManager().getCurrentUserId();
+      if (userId == null) {
+        print('Cannot sync task: User not authenticated');
+        return;
+      }
+
+      // Add userId to task before syncing
+      final taskWithUserId = task.copyWith(userId: userId);
       final docId = task.id.toString();
-      await tasksCollection
-          .doc(docId)
-          .set(
-            task.toMap()
-              ..remove('id')
-              ..remove('synced'),
-          );
+
+      await tasksCollection.doc(docId).set(taskWithUserId.toMapFirestore());
 
       // Mark as synced in local DB
       final db = await DBHelper.instance.database;

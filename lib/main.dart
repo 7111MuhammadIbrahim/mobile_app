@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'theme/app_theme.dart';
-import 'screens/main_screen.dart';
+import 'screens/auth_gate.dart';
+import 'services/authentication/auth_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  await AuthManager().initialize();
   runApp(const TaskManagerApp());
 }
 
@@ -24,8 +26,8 @@ class TaskManagerApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
 
-      // ===== REAL HOME =====
-      home: const MainScreen(),
+      // ===== AUTH GATE FOR ROUTING =====
+      home: const AuthGate(),
     );
   }
 }

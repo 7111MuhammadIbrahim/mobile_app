@@ -6,6 +6,7 @@ import '../enums/task_status.dart';
 import '../screens/new_task_screen.dart';
 import '../services/database/task_dao.dart';
 import '../services/database/task_entity.dart';
+import '../services/authentication/auth_manager.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -82,6 +83,53 @@ class _MainScreenState extends State<MainScreen> {
     _openNewTaskScreen(task); // Edit
   }
 
+  /// Handle logout
+  Future<void> _handleLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Logout',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed ?? false) {
+      try {
+        await AuthManager().signOut();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Logged out successfully'),
+              backgroundColor: AppColors.completed,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Failed to logout'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   List<TaskModel> get _filteredTasks {
     if (_filterStatus == null) return _tasks;
 
@@ -94,9 +142,43 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final userEmail = AuthManager().getCurrentUserEmail() ?? 'User';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('TaskFlow'), centerTitle: false),
+      appBar: AppBar(
+        title: const Text('TaskFlow'),
+        centerTitle: false,
+        actions: [
+          // User email info
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                userEmail,
+                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          // Logout button
+          PopupMenuButton(
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                onTap: _handleLogout,
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: theme.colorScheme.error),
+                    const SizedBox(width: 8),
+                    Text('Logout', style: TextStyle(
+                      color: theme.colorScheme.error,
+                    )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
 
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

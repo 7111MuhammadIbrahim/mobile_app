@@ -10,6 +10,11 @@ extension TaskStatusExtension on TaskStatus {
     return index;
   }
 
+  /// Convert enum to string for Firestore (lowercase)
+  String get stringValue {
+    return name;
+  }
+
   /// Human-readable label
   String get label {
     switch (this) {

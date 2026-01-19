@@ -4,6 +4,7 @@ import '../../enums/task_status.dart';
 @immutable
 class TaskEntity {
   final int? id;
+  final String? userId; // Firebase UID for Firestore
   final String title;
   final String? description;
   final TaskStatus status;
@@ -13,6 +14,7 @@ class TaskEntity {
 
   const TaskEntity({
     this.id,
+    this.userId,
     required this.title,
     this.description,
     required this.status,
@@ -33,9 +35,23 @@ class TaskEntity {
     };
   }
 
+  /// Convert to Firestore format with camelCase and string status
+  Map<String, dynamic> toMapFirestore() {
+    return {
+      'userId': userId,
+      'title': title,
+      'description': description,
+      'status':
+          status.stringValue, // Convert to 'pending', 'ongoing', 'completed'
+      'createdAt': createdAt,
+      'updatedAt': updatedAt,
+    };
+  }
+
   factory TaskEntity.fromMap(Map<String, dynamic> map) {
     return TaskEntity(
       id: map['id'] as int?,
+      userId: map['userId'] as String?,
       title: map['title'] as String,
       description: map['description'] as String?,
       status: TaskStatusExtension.fromInt(map['status'] as int),
@@ -47,6 +63,7 @@ class TaskEntity {
 
   TaskEntity copyWith({
     int? id,
+    String? userId,
     String? title,
     String? description,
     TaskStatus? status,
@@ -56,6 +73,7 @@ class TaskEntity {
   }) {
     return TaskEntity(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       title: title ?? this.title,
       description: description ?? this.description,
       status: status ?? this.status,
