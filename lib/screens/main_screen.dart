@@ -27,23 +27,49 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _loadTasks() async {
-    final entities = await _taskDao.getAllTasks();
-    setState(() {
-      _tasks = entities
-          .map(
-            (e) => TaskModel(
-              id: e.id,
-              title: e.title,
-              description: e.description,
-              status: e.status,
-              createdAt: DateTime.parse(e.createdAt),
-              updatedAt: DateTime.parse(e.updatedAt),
-            ),
-          )
-          .toList();
-    });
+    try {
+      // Load tasks from Firestore (primary source - cloud synced data)
+      final firestoreTasks = await _taskDao.getAllTasksFromFirestore();
+      
+      setState(() {
+        _tasks = firestoreTasks
+            .map(
+              (e) => TaskModel(
+                id: e.id,
+                title: e.title,
+                description: e.description,
+                status: e.status,
+                createdAt: DateTime.parse(e.createdAt),
+                updatedAt: DateTime.parse(e.updatedAt),
+              ),
+            )
+            .toList();
+      });
+    } catch (e) {
+      print('Error loading from Firestore: $e');
+      // Fallback to local SQLite if Firestore fails (offline scenario)
+      try {
+        final localTasks = await _taskDao.getAllTasks();
+        setState(() {
+          _tasks = localTasks
+              .map(
+                (e) => TaskModel(
+                  id: e.id,
+                  title: e.title,
+                  description: e.description,
+                  status: e.status,
+                  createdAt: DateTime.parse(e.createdAt),
+                  updatedAt: DateTime.parse(e.updatedAt),
+                ),
+              )
+              .toList();
+        });
+      } catch (localError) {
+        print('Error loading from SQLite: $localError');
+      }
+    }
 
-    // Optional: Sync any pending tasks to Firestore
+    // Sync any pending unsynced tasks to Firestore
     await _taskDao.syncPendingTasks();
   }
 

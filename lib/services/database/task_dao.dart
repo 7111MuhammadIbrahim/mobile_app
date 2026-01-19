@@ -28,11 +28,16 @@ class TaskDao {
     return id;
   }
 
-  /// Fetch all tasks
+  /// Fetch all tasks (from local SQLite)
   Future<List<TaskEntity>> getAllTasks() async {
     final db = await dbHelper.database;
     final result = await db.query('tasks', orderBy: 'created_at DESC');
     return result.map((row) => TaskEntity.fromMap(row)).toList();
+  }
+
+  /// Fetch all tasks for current user from Firestore
+  Future<List<TaskEntity>> getAllTasksFromFirestore() async {
+    return await FirestoreSync.instance.fetchUserTasks();
   }
 
   /// Delete task
