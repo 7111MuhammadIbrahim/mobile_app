@@ -217,8 +217,9 @@ class CalculatorController extends ChangeNotifier {
           break;
         }
         if (!RegExp(r'[\d]').hasMatch(t.eval)) break;
-      } else
+      } else {
         break;
+      }
     }
     if (hasDot) return;
     _insertToken(const SimpleToken('.', '.'));
@@ -250,24 +251,27 @@ class CalculatorController extends ChangeNotifier {
   // ─── Trig ────────────────────────────────────────────────
 
   void pressSin() {
-    if (isShift)
+    if (isShift) {
       pressFunc(isHyp ? 'sinh⁻¹(' : 'sin⁻¹(', isHyp ? 'asinh(' : 'asin(');
-    else
+    } else {
       pressFunc(isHyp ? 'sinh(' : 'sin(', isHyp ? 'sinh(' : 'sin(');
+    }
   }
 
   void pressCos() {
-    if (isShift)
+    if (isShift) {
       pressFunc(isHyp ? 'cosh⁻¹(' : 'cos⁻¹(', isHyp ? 'acosh(' : 'acos(');
-    else
+    } else {
       pressFunc(isHyp ? 'cosh(' : 'cos(', isHyp ? 'cosh(' : 'cos(');
+    }
   }
 
   void pressTan() {
-    if (isShift)
+    if (isShift) {
       pressFunc(isHyp ? 'tanh⁻¹(' : 'tan⁻¹(', isHyp ? 'atanh(' : 'atan(');
-    else
+    } else {
       pressFunc(isHyp ? 'tanh(' : 'tan(', isHyp ? 'tanh(' : 'tan(');
+    }
   }
 
   // ─── Log / root / power ──────────────────────────────────

@@ -191,20 +191,23 @@ class ExpressionEvaluator {
       case 'tan':
         final a = _toRad(_parenExpr());
         final t = math.tan(a);
-        if (t.isInfinite)
+        if (t.isInfinite) {
           throw Exception('Math Error: tan undefined at this angle');
+        }
         return t;
 
       // Inverse trig (result degree-aware)
       case 'asin':
         final x = _parenExpr();
-        if (x < -1 || x > 1)
+        if (x < -1 || x > 1) {
           throw Exception('Domain error: asin requires −1 ≤ x ≤ 1');
+        }
         return _toDeg(math.asin(x));
       case 'acos':
         final x = _parenExpr();
-        if (x < -1 || x > 1)
+        if (x < -1 || x > 1) {
           throw Exception('Domain error: acos requires −1 ≤ x ≤ 1');
+        }
         return _toDeg(math.acos(x));
       case 'atan':
         return _toDeg(math.atan(_parenExpr()));
@@ -224,8 +227,9 @@ class ExpressionEvaluator {
         return _acosh(x);
       case 'atanh':
         final x = _parenExpr();
-        if (x.abs() >= 1)
+        if (x.abs() >= 1) {
           throw Exception('Domain error: atanh requires |x| < 1');
+        }
         return _atanh(x);
 
       // Logarithms
@@ -299,10 +303,13 @@ class ExpressionEvaluator {
     if (_pos < _src.length && (_src[_pos] == 'e' || _src[_pos] == 'E')) {
       final saved = _pos;
       _pos++;
-      if (_pos < _src.length && (_src[_pos] == '+' || _src[_pos] == '-'))
+      if (_pos < _src.length && (_src[_pos] == '+' || _src[_pos] == '-')) {
         _pos++;
+      }
       if (_pos < _src.length && _isDigit(_src[_pos])) {
-        while (_pos < _src.length && _isDigit(_src[_pos])) _pos++;
+        while (_pos < _src.length && _isDigit(_src[_pos])) {
+          _pos++;
+        }
       } else {
         _pos = saved; // backtrack — 'e' is probably the Euler constant
       }
@@ -331,7 +338,9 @@ class ExpressionEvaluator {
   }
 
   void _ws() {
-    while (_pos < _src.length && _src[_pos] == ' ') _pos++;
+    while (_pos < _src.length && _src[_pos] == ' ') {
+      _pos++;
+    }
   }
 
   // ─── Angle conversion ────────────────────────────────────

@@ -420,9 +420,9 @@ class _Keypad extends StatelessWidget {
             fontSize: 12,
             fontWeight: FontWeight.w700,
             onPressed: () {
-              if (c.isAlpha)
+              if (c.isAlpha) {
                 c.pressMemoryRecall();
-              else if (c.isShift)
+              } else if (c.isShift)
                 c.pressMemoryMinus();
               else
                 c.pressMemoryPlus();
