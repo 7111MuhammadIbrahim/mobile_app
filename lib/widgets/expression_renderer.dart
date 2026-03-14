@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import '../models/calc_token.dart';
 import '../theme/app_theme.dart';
 
@@ -143,13 +144,17 @@ class _ExpressionRendererState extends State<ExpressionRenderer>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fraction widget
+// Fraction widget — rendered via flutter_math_fork
+//
+// We build a TeX string from our token list and inject a colored cursor
+// marker at the right sub-index position. flutter_math_fork handles all
+// the visual layout (fraction bar height, sub-font sizing, alignment).
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _FractionWidget extends StatelessWidget {
   final FractionToken token;
-  final CursorPath? cursor;
-  final bool cursorOn;
+  final CursorPath? cursor; // non-null → cursor is inside this fraction
+  final bool cursorOn; // driven by parent blink animation
   final double baseFontSize;
   final Color textColor;
 
@@ -161,108 +166,72 @@ class _FractionWidget extends StatelessWidget {
     required this.textColor,
   });
 
-  double get _sub => baseFontSize * 0.80;
+  // ─── TeX builder ─────────────────────────────────────────
+
+  /// Cursor is a thin vertical bar rendered as {\color{#7FC8F8}|}
+  /// When the blink is off we inject a zero-width placeholder so the
+  /// fraction doesn't jump in size.
+  String get _cursorTex => cursorOn
+      ? r'{\color{#7FC8F8}|}'
+      : r'{\color{#000000}|}'; // invisible — same width, no layout shift
+
+  String _subTex(List<CalcToken> list, {required int part}) {
+    final hasCursor = cursor != null && cursor!.fracPart == part;
+    final subIdx = hasCursor ? cursor!.subIndex! : -1;
+    final buf = StringBuffer();
+
+    if (list.isEmpty) {
+      if (hasCursor)
+        buf.write(_cursorTex);
+      else
+        buf.write(r'\square'); // empty-slot placeholder
+      return buf.toString();
+    }
+
+    for (int i = 0; i <= list.length; i++) {
+      if (hasCursor && subIdx == i) buf.write(_cursorTex);
+      if (i >= list.length) break;
+      final t = list[i];
+      if (t is SimpleToken) buf.write(_toTex(t.display));
+    }
+    return buf.toString();
+  }
+
+  /// Minimal display→TeX escaping for characters that appear in our tokens.
+  String _toTex(String d) {
+    return d
+        .replaceAll('π', r'\pi ')
+        .replaceAll('²', r'^{2}')
+        .replaceAll('³', r'^{3}')
+        .replaceAll('⁻¹', r'^{-1}')
+        .replaceAll('√', r'\sqrt')
+        .replaceAll('∛', r'\sqrt[3]')
+        .replaceAll('×', r'\times ')
+        .replaceAll('÷', r'\div ')
+        .replaceAll('−', '-')
+        .replaceAll('≤', r'\leq ')
+        .replaceAll('≥', r'\geq ');
+  }
+
+  String get _tex {
+    final n = _subTex(token.numerator, part: 0);
+    final d = _subTex(token.denominator, part: 1);
+    return '\\frac{$n}{$d}';
+  }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: IntrinsicWidth(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _subRow(isNumerator: true),
-            // Fraction bar
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Container(
-                height: 1.3,
-                color: textColor.withValues(alpha: 0.9),
-              ),
-            ),
-            _subRow(isNumerator: false),
-          ],
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Math.tex(
+        _tex,
+        mathStyle: MathStyle.text,
+        textStyle: TextStyle(fontSize: baseFontSize, color: textColor),
+        onErrorFallback: (_) => Text(
+          token.displayStr,
+          style: TextStyle(fontSize: baseFontSize * 0.8, color: textColor),
         ),
       ),
     );
-  }
-
-  Widget _subRow({required bool isNumerator}) {
-    final part = isNumerator ? 0 : 1;
-    final list = isNumerator ? token.numerator : token.denominator;
-    final hasCursor = cursor != null && cursor!.fracPart == part;
-
-    return Container(
-      constraints: const BoxConstraints(minWidth: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: _subWidgets(list, hasCursor),
-      ),
-    );
-  }
-
-  List<Widget> _subWidgets(List<CalcToken> list, bool hasCursor) {
-    final widgets = <Widget>[];
-    final subIdx = hasCursor ? cursor!.subIndex! : -1;
-    final cursorH = _sub + 3;
-
-    Widget cursorBar() => Container(
-      width: 2,
-      height: cursorH,
-      margin: const EdgeInsets.symmetric(horizontal: 1),
-      decoration: BoxDecoration(
-        color: cursorOn ? AppColors.lcdExprText : Colors.transparent,
-        borderRadius: BorderRadius.circular(1),
-      ),
-    );
-
-    if (list.isEmpty) {
-      // Empty slot: show cursor if active, otherwise a dim placeholder box
-      if (hasCursor) {
-        widgets.add(cursorBar());
-      } else {
-        widgets.add(
-          Container(
-            width: _sub * 0.8,
-            height: _sub * 0.9,
-            constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColors.lcdDimText.withValues(alpha: 0.4),
-                width: 0.9,
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        );
-      }
-      return widgets;
-    }
-
-    for (int i = 0; i <= list.length; i++) {
-      if (hasCursor && subIdx == i) widgets.add(cursorBar());
-      if (i >= list.length) break;
-      final t = list[i];
-      if (t is SimpleToken) {
-        widgets.add(
-          Text(
-            t.display,
-            style: TextStyle(
-              fontSize: _sub,
-              color: textColor,
-              fontFamily: 'monospace',
-              letterSpacing: 0.3,
-              height: 1.0,
-            ),
-          ),
-        );
-      }
-    }
-
-    return widgets;
   }
 }

@@ -217,9 +217,8 @@ class CalculatorController extends ChangeNotifier {
           break;
         }
         if (!RegExp(r'[\d]').hasMatch(t.eval)) break;
-      } else {
+      } else
         break;
-      }
     }
     if (hasDot) return;
     _insertToken(const SimpleToken('.', '.'));
@@ -251,27 +250,24 @@ class CalculatorController extends ChangeNotifier {
   // ─── Trig ────────────────────────────────────────────────
 
   void pressSin() {
-    if (isShift) {
+    if (isShift)
       pressFunc(isHyp ? 'sinh⁻¹(' : 'sin⁻¹(', isHyp ? 'asinh(' : 'asin(');
-    } else {
+    else
       pressFunc(isHyp ? 'sinh(' : 'sin(', isHyp ? 'sinh(' : 'sin(');
-    }
   }
 
   void pressCos() {
-    if (isShift) {
+    if (isShift)
       pressFunc(isHyp ? 'cosh⁻¹(' : 'cos⁻¹(', isHyp ? 'acosh(' : 'acos(');
-    } else {
+    else
       pressFunc(isHyp ? 'cosh(' : 'cos(', isHyp ? 'cosh(' : 'cos(');
-    }
   }
 
   void pressTan() {
-    if (isShift) {
+    if (isShift)
       pressFunc(isHyp ? 'tanh⁻¹(' : 'tan⁻¹(', isHyp ? 'atanh(' : 'atan(');
-    } else {
+    else
       pressFunc(isHyp ? 'tanh(' : 'tan(', isHyp ? 'tanh(' : 'tan(');
-    }
   }
 
   // ─── Log / root / power ──────────────────────────────────
@@ -352,9 +348,39 @@ class CalculatorController extends ChangeNotifier {
     _light();
     if (!_cursor.isTopLevel) return;
     _handlePostResult();
+
     final frac = FractionToken();
-    _tokens.insert(_cursor.topIndex, frac);
-    _cursor = CursorPath.inFrac(_cursor.topIndex, 0, 0);
+    int insertIdx = _cursor.topIndex;
+
+    // Scoop contiguous number tokens (digits + decimal point) immediately
+    // to the left of the cursor into the fraction numerator.
+    // e.g.  [1][2][3]|  →  frac(num:[1][2][3], den:[]) cursor→den[0]
+    //        [5][.][2]|  →  frac(num:[5][.][2], den:[]) cursor→den[0]
+    int scoopStart = insertIdx;
+    for (int i = insertIdx - 1; i >= 0; i--) {
+      final t = _tokens[i];
+      if (t is SimpleToken && RegExp(r'^[\d.]$').hasMatch(t.eval)) {
+        scoopStart = i;
+      } else {
+        break;
+      }
+    }
+
+    if (scoopStart < insertIdx) {
+      // Pull those tokens out and into the numerator
+      final scooped = _tokens.sublist(scoopStart, insertIdx).toList();
+      _tokens.removeRange(scoopStart, insertIdx);
+      frac.numerator.addAll(scooped);
+      insertIdx = scoopStart;
+      _tokens.insert(insertIdx, frac);
+      // Land in denominator ready for the user to type the bottom
+      _cursor = CursorPath.inFrac(insertIdx, 1, 0);
+    } else {
+      // Nothing to scoop — empty fraction, cursor in numerator
+      _tokens.insert(insertIdx, frac);
+      _cursor = CursorPath.inFrac(insertIdx, 0, 0);
+    }
+
     _clearModifiers();
     notifyListeners();
   }
